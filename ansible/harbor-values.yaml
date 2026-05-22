@@ -1,0 +1,14 @@
+hostname: harbor.devops.local
+externalURL: http://harbor.devops.local
+harborAdminPassword: HarborAdminPassword123
+metrics:
+  enabled: false
+core:
+  services:
+    - nginx
+    - registry
+    - chartmuseum
+    - portal
+    - core
+    - jobservice
+    - redis

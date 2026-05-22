@@ -1,0 +1,4 @@
+---
+# Основной playbook — последовательность шагов
+- name: Setup Kubernetes cluster
+  import_playbook: ansible/k8s-cluster.yml

@@ -1,0 +1,152 @@
+---
+- name: Disable swap on boot
+  lineinfile:
+    path: /etc/fstab
+    regexp: '^[^#].*\bswap\b'
+    line: '# \0'
+    create: yes
+  ignore_errors: yes
+
+- name: Disable swap immediately
+  command: swapoff -a
+  when: ansible_swaptotal_mb > 0
+
+- name: Load kernel modules
+  modprobe:
+    name: "{{ item }}"
+  loop:
+    - overlay
+    - br_netfilter
+
+- name: Sysctl params for Kubernetes
+  sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop:
+    - { name: "net.bridge.bridge-nf-call-iptables",  value: "1" }
+    - { name: "net.bridge.bridge-nf-call-ip6tables", value: "1" }
+    - { name: "net.ipv4.ip_forward",                  value: "1" }
+
+- name: Install containerd dependencies
+  apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+    state: present
+    update_cache: yes
+
+- name: Setup Docker GPG key
+  apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+  when: ansible_distribution == "Ubuntu"
+
+- name: Setup Docker repository
+  apt_repository:
+    repo: "deb https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} stable"
+    state: present
+
+- name: Install containerd
+  apt:
+    name:
+      - containerd
+    state: present
+    update_cache: yes
+
+- name: Create containerd config directory
+  file:
+    path: /etc/containerd
+    state: directory
+    mode: '0755'
+
+- name: Generate containerd config
+  shell: |
+    containerd config default > /etc/containerd/config.toml 2>/dev/null
+  args:
+    creates: /etc/containerd/config.toml
+
+- name: Configure containerd systemd cgroup
+  replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup\s*=\s*false'
+    replace: 'SystemdCgroup = true'
+
+- name: Configure containerd as pause for Kubernetes
+  replace:
+    path: /etc/containerd/config.toml
+    regexp: 'sandbox_image\s*=\s*".*"'
+    replace: 'sandbox_image = "registry.k8s.io/pause:3.9"'
+
+- name: Restart containerd
+  systemd:
+    name: containerd
+    state: restarted
+    enabled: yes
+
+- name: Add Kubernetes apt GPG key
+  apt_key:
+    url: https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_version }}/deb/Release.key
+    state: present
+
+- name: Add Kubernetes apt repository
+  apt_repository:
+    repo: "deb https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_version }}/deb/ /"
+    state: present
+
+- name: Install kubelet, kubeadm, kubectl
+  apt:
+    name:
+      - kubelet
+      - kubeadm
+      - kubectl
+    state: present
+    update_cache: yes
+    force: yes
+
+- name: Hold Kubernetes packages
+  shell: |
+    apt-mark hold kubelet kubeadm kubectl
+  ignore_errors: yes
+
+- name: Create directory for kubeconfig
+  file:
+    path: /home/vagrant/.kube
+    state: directory
+    owner: vagrant
+    group: vagrant
+    mode: '0755'
+
+- name: Install Helm
+  shell: |
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  args:
+    creates: /usr/local/bin/helm
+  when: inventory_hostname == 'control' and helm_addons_enabled | default(false)
+
+- name: Verify Helm installation
+  command: helm version
+  register: helm_version_check
+  changed_when: false
+  when: inventory_hostname == 'control' and helm_addons_enabled | default(false)
+
+- name: Add NGINX Ingress Controller Helm repository
+  shell: |
+    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx 2>/dev/null || true
+    helm repo update 2>/dev/null || true
+  when: inventory_hostname == 'control' and helm_addons_enabled | default(false)
+
+- name: Install/upgrade NGINX Ingress Controller
+  shell: |
+    export KUBECONFIG=/home/vagrant/.kube/config
+    helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+      --namespace ingress-nginx --create-namespace \
+      --set controller.hostNetwork=true
+  when: inventory_hostname == 'control' and helm_addons_enabled | default(false)
+
+
+- name: Flush handlers
+  meta: flush_handlers

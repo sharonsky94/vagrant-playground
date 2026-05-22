@@ -1,0 +1,33 @@
+Host control
+  HostName 192.168.121.246
+  User vagrant
+  Port 22
+  UserKnownHostsFile /dev/null
+  StrictHostKeyChecking no
+  PasswordAuthentication no
+  IdentityFile /home/artem/Downloads/vagrant-playground/.vagrant/machines/control/libvirt/private_key
+  IdentitiesOnly yes
+  LogLevel FATAL
+
+Host worker1
+  HostName 192.168.121.194
+  User vagrant
+  Port 22
+  UserKnownHostsFile /dev/null
+  StrictHostKeyChecking no
+  PasswordAuthentication no
+  IdentityFile /home/artem/Downloads/vagrant-playground/.vagrant/machines/worker1/libvirt/private_key
+  IdentitiesOnly yes
+  LogLevel FATAL
+
+Host worker2
+  HostName 192.168.121.74
+  User vagrant
+  Port 22
+  UserKnownHostsFile /dev/null
+  StrictHostKeyChecking no
+  PasswordAuthentication no
+  IdentityFile /home/artem/Downloads/vagrant-playground/.vagrant/machines/worker2/libvirt/private_key
+  IdentitiesOnly yes
+  LogLevel FATAL
+
