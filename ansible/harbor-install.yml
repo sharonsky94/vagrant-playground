@@ -10,81 +10,96 @@
     harbor_installer_dir: "/tmp/harbor"
 
   tasks:
-    - name: Ensure apt dependencies
-      apt:
-        name:
-          - curl
-          - tar
-          - ca-certificates
-          - gnupg
-          - docker.io
-          - docker-compose-plugin
-        state: present
-        update_cache: yes
+    - name: Check if Harbor is already running
+      shell: docker ps --filter name=harbor-core --format '{% raw %}{{.Names}}{% endraw %}'
+      register: harbor_running
+      changed_when: false
+      failed_when: false
 
-    - name: Ensure docker-compose binary exists
-      shell: |
-        if command -v docker-compose >/dev/null 2>&1; then exit 0; fi
-        if docker compose version >/dev/null 2>&1; then
-          ln -sf "$(command -v docker)" /usr/bin/docker-compose || true
-        fi
-      args:
-        creates: /usr/bin/docker-compose
+    - name: Install Harbor
+      when: "'harbor-core' not in harbor_running.stdout"
+      block:
+        - name: Ensure apt dependencies
+          apt:
+            name:
+              - curl
+              - tar
+              - ca-certificates
+              - gnupg
+              - docker.io
+              - docker-compose-plugin
+            state: present
+            update_cache: yes
 
-    - name: Start and enable docker
-      systemd:
-        name: docker
-        state: started
-        enabled: yes
+        - name: Ensure docker-compose binary exists
+          shell: |
+            if command -v docker-compose >/dev/null 2>&1; then exit 0; fi
+            if docker compose version >/dev/null 2>&1; then
+              ln -sf "$(command -v docker)" /usr/bin/docker-compose || true
+            fi
+          args:
+            creates: /usr/bin/docker-compose
 
-    - name: Create harbor installer dir
-      file:
-        path: "{{ harbor_installer_dir }}"
-        state: directory
-        mode: '0755'
+        - name: Start and enable docker
+          systemd:
+            name: docker
+            state: started
+            enabled: yes
 
-    - name: Download Harbor offline installer (with retries)
-      get_url:
-        url: "{{ harbor_url }}"
-        dest: "{{ harbor_installer_dir }}/harbor.tgz"
-        mode: '0644'
-      register: download_res
-      retries: 6
-      delay: 15
-      until: download_res is succeeded
+        - name: Create harbor installer dir
+          file:
+            path: "{{ harbor_installer_dir }}"
+            state: directory
+            mode: '0755'
 
-    - name: Extract Harbor installer
-      unarchive:
-        src: "{{ harbor_installer_dir }}/harbor.tgz"
-        dest: "{{ harbor_installer_dir }}"
-        remote_src: yes
+        - name: Download Harbor offline installer (with retries)
+          get_url:
+            url: "{{ harbor_url }}"
+            dest: "{{ harbor_installer_dir }}/harbor.tgz"
+            mode: '0644'
+          register: download_res
+          retries: 6
+          delay: 15
+          until: download_res is succeeded
 
-    - name: Copy harbor values to installer config
-      copy:
-        src: harbor-values.yaml
-        dest: "{{ harbor_installer_dir }}/harbor/harbor.yml"
-        remote_src: no
+        - name: Extract Harbor installer
+          unarchive:
+            src: "{{ harbor_installer_dir }}/harbor.tgz"
+            dest: "{{ harbor_installer_dir }}"
+            remote_src: yes
 
-    - name: Ensure data volume dir exists
-      file:
-        path: /data
-        state: directory
-        mode: '0755'
+        - name: Copy harbor values to installer config
+          copy:
+            src: harbor-values.yaml
+            dest: "{{ harbor_installer_dir }}/harbor/harbor.yml"
+            remote_src: no
 
-    - name: Run Harbor installer
-      shell: |
-        cd "{{ harbor_installer_dir }}/harbor"
-        ./install.sh
-      args:
-        creates: /usr/local/bin/docker-compose
+        - name: Ensure data volume dir exists
+          file:
+            path: /data
+            state: directory
+            mode: '0755'
 
-    - name: Wait for harbor UI
+        - name: Run Harbor prepare
+          shell: |
+            cd "{{ harbor_installer_dir }}/harbor"
+            ./prepare
+          register: harbor_prepare
+          changed_when: harbor_prepare.rc == 0
+
+        - name: Start Harbor
+          shell: |
+            cd "{{ harbor_installer_dir }}/harbor"
+            docker compose up -d
+          register: harbor_start
+          changed_when: harbor_start.rc == 0
+
+    - name: Wait for Harbor UI
       uri:
-        url: http://harbor.devops.local
-        status_code: [200,302,401,404]
+        url: http://localhost/api/v2.0/health
+        status_code: [200]
         timeout: 5
       register: harbor_uri
       retries: 30
       delay: 10
-      until: harbor_uri.status is defined
-      failed_when: false
+      until: harbor_uri.status == 200

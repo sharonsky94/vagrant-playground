@@ -1,15 +1,35 @@
+# Harbor configuration for devops.local
 hostname: harbor.devops.local
-externalURL: http://harbor.devops.local
+http:
+  port: 80
+
 harbor_admin_password: HarborAdminPassword123
-metrics:
-  enabled: false
+
+database:
+  password: root123
+  max_idle_conns: 100
+  max_open_conns: 900
+
 data_volume: /data
-core:
-  services:
-    - nginx
-    - registry
-    - chartmuseum
-    - portal
-    - core
-    - jobservice
-    - redis
+
+trivy:
+  ignore_unfixed: false
+  skip_update: false
+
+jobservice:
+  max_job_workers: 10
+  job_loggers:
+    - STD_OUTPUT
+    - FILE
+  logger_sweeper_duration: 1
+
+notification:
+  webhook_job_max_retry: 3
+  webhook_job_http_client_timeout: 3
+
+log:
+  level: info
+  local:
+    rotate_count: 50
+    rotate_size: 200M
+    location: /var/log/harbor
