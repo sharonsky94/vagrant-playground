@@ -50,7 +50,7 @@
 - Grafana
 - kube-state-metrics
 
-### Шаг 4: Container Registry (Harbor) ⬜
+### Шаг 4: Container Registry (Harbor) ✅
 - Установка Harbor на worker2
 - Настройка insecure-registry для K8s
 
@@ -97,7 +97,7 @@
 - Helm + NGINX Ingress ✅
 - metrics-server ✅
 - Prometheus/Grafana: установлены ✅
-- Harbor: playbook написан, не тестирован
+- Harbor: установлен ✅
 - Остальное: не установлено
 
 ## Правила

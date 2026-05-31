@@ -95,7 +95,7 @@ Auto-generated at:
 2. ✅ Kubernetes (kubeadm + Cilium)
 3. ✅ Helm + Ingress
 4. ✅ Monitoring (Prometheus + Grafana)
-5. ⬜ Container Registry (Harbor)
+5. ✅ Container Registry (Harbor)
 6. ⬜ Terraform (IaC)
 7. ⬜ CI/CD (Jenkins)
 8. ⬜ GitOps (ArgoCD)
