@@ -1,0 +1,24 @@
+---
+# Шаг 3: metrics-server (минимальный monitoring add-on)
+- name: Install metrics-server
+  hosts: control
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Ensure helm repo for metrics-server
+      shell: |
+        export KUBECONFIG=/root/.kube/config
+        helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/ 2>/dev/null || true
+        helm repo update 2>/dev/null || true
+
+    - name: Install/upgrade metrics-server
+      shell: |
+        export KUBECONFIG=/root/.kube/config
+        helm upgrade --install metrics-server metrics-server/metrics-server \
+          --namespace kube-system \
+          --set args[0]=--kubelet-insecure-tls \
+          --set args[1]=--kubelet-preferred-address-types=InternalIP
+      register: metrics_install
+      changed_when: metrics_install.rc == 0
+      failed_when: false

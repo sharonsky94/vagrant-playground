@@ -1,8 +1,9 @@
 hostname: harbor.devops.local
 externalURL: http://harbor.devops.local
-harborAdminPassword: HarborAdminPassword123
+harbor_admin_password: HarborAdminPassword123
 metrics:
   enabled: false
+data_volume: /data
 core:
   services:
     - nginx

@@ -17,8 +17,25 @@
           - tar
           - ca-certificates
           - gnupg
+          - docker.io
+          - docker-compose-plugin
         state: present
         update_cache: yes
+
+    - name: Ensure docker-compose binary exists
+      shell: |
+        if command -v docker-compose >/dev/null 2>&1; then exit 0; fi
+        if docker compose version >/dev/null 2>&1; then
+          ln -sf "$(command -v docker)" /usr/bin/docker-compose || true
+        fi
+      args:
+        creates: /usr/bin/docker-compose
+
+    - name: Start and enable docker
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
 
     - name: Create harbor installer dir
       file:
@@ -26,11 +43,15 @@
         state: directory
         mode: '0755'
 
-    - name: Download Harbor offline installer
+    - name: Download Harbor offline installer (with retries)
       get_url:
         url: "{{ harbor_url }}"
         dest: "{{ harbor_installer_dir }}/harbor.tgz"
         mode: '0644'
+      register: download_res
+      retries: 6
+      delay: 15
+      until: download_res is succeeded
 
     - name: Extract Harbor installer
       unarchive:
@@ -43,6 +64,12 @@
         src: harbor-values.yaml
         dest: "{{ harbor_installer_dir }}/harbor/harbor.yml"
         remote_src: no
+
+    - name: Ensure data volume dir exists
+      file:
+        path: /data
+        state: directory
+        mode: '0755'
 
     - name: Run Harbor installer
       shell: |

@@ -1,4 +1,25 @@
 ---
 # Основной playbook — последовательность шагов
-- name: Setup Kubernetes cluster
-  import_playbook: ansible/k8s-cluster.yml
+
+- name: Step 0 — Kubernetes base components on all nodes
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    kubernetes_version: "1.30"
+
+  roles:
+    - role: ansible/roles/kubernetes
+
+- name: Step 1 — Bootstrap Kubernetes (kubeadm init/join + Cilium)
+  import_playbook: ansible/step1-bootstrap-k8s.yml
+
+- name: Step 2 — Helm and basic add-ons
+  import_playbook: ansible/step2-helm-addons.yml
+
+- name: Step 3 — Monitoring
+  import_playbook: ansible/step3-monitoring.yml
+
+- name: Step 4 — Container Registry (Harbor)
+  import_playbook: ansible/step4-harbor.yml

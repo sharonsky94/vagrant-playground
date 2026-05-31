@@ -45,10 +45,11 @@
 - NGINX Ingress Controller
 - metrics-server
 
-### Шаг 3: Мониторинг — Prometheus + Grafana ✅
-- Prometheus (через Helm)
-- Grafana
-- kube-state-metrics
+### Шаг 3: Мониторинг — Prometheus + Grafana ⬜
+- ✅ metrics-server (done)
+- ⬜ Prometheus (через Helm)
+- ⬜ Grafana
+- ⬜ kube-state-metrics
 
 ### Шаг 4: Container Registry (Harbor) ⬜
 - Установка Harbor на worker2
@@ -93,8 +94,11 @@
 ## Текущее состояние
 
 - Vagrantfile: 3 ноды, Ubuntu 24.04, libvirt ✅
-- Ansible: базовый playbook (apt update + vim/git) ✅
-- Kubernetes: не установлен
+- Kubernetes: kubeadm + Cilium CNI ✅
+- Helm + NGINX Ingress ✅
+- metrics-server ✅
+- Prometheus/Grafana: не установлены
+- Harbor: playbook написан, не тестирован
 - Остальное: не установлено
 
 ## Правила

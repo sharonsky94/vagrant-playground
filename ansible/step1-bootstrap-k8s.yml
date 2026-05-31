@@ -1,16 +1,5 @@
-# Шаг 1: Установка Kubernetes на все ноды
-- name: Setup all Kubernetes nodes
-  hosts: all
-  become: true
-  gather_facts: true
-
-  vars:
-    kubernetes_version: "1.30"
-
-  roles:
-    - role: ansible/roles/kubernetes
-
-# Шаг 2: Инициализация Control Plane
+---
+# Шаг 1: Подготовка кластера — kubeadm init + join + Cilium
 - name: Initialize Kubernetes control plane
   hosts: control
   become: true
@@ -19,7 +8,6 @@
   vars:
     api_server_advertise_address: "192.168.121.10"
     pod_cidr: "10.244.0.0/16"
-    helm_addons_enabled: true
 
   tasks:
     - name: Check if already initialized
@@ -39,14 +27,7 @@
       when: not kubeconfig_exists.stat.exists
       register: kubeadm_init
 
-    - name: Show kubeadm join command
-      debug:
-        msg: |
-          ✅ Cluster initialized!
-          {{ kubeadm_init.stdout_lines | select('match', 'kubeadm join') | list | join('\n') }}
-      when: kubeadm_init.changed
-
-    - name: Setup kubeconfig for root (Fixes Helm localhost:8080)
+    - name: Setup kubeconfig for root
       block:
         - name: Create .kube directory for root
           file:
@@ -109,8 +90,7 @@
         dest: /tmp/kubeadm-join.sh
         mode: '0755'
 
-# Шаг 3: Install CNI (Cilium) + metrics-server
-- name: Install CNI (Cilium) and metrics-server
+- name: Install Cilium (CNI) on control plane
   hosts: control
   become: true
   gather_facts: false
@@ -125,7 +105,7 @@
     - name: Install Cilium via helm
       when: "cilium_pods.stdout_lines | length == 0 or 'No resources' in cilium_pods.stdout"
       block:
-        - name: Install Helm
+        - name: Install Helm (if missing)
           shell: |
             curl -fsSL https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3 | bash 2>/dev/null || true
           ignore_errors: yes
@@ -150,25 +130,6 @@
           register: cilium_install
           failed_when: false
 
-        - name: Show Cilium install output
-          debug:
-            var: cilium_install.stdout_lines
-          when: cilium_install is defined
-
-    - name: Install/upgrade metrics-server
-      shell: |
-        export KUBECONFIG=/root/.kube/config
-        helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/ 2>/dev/null || true
-        helm repo update 2>/dev/null || true
-        helm upgrade --install metrics-server metrics-server/metrics-server \
-          --namespace kube-system \
-          --set args[0]=--kubelet-insecure-tls \
-          --set args[1]=--kubelet-preferred-address-types=InternalIP
-      register: metrics_install
-      changed_when: metrics_install.rc == 0
-      failed_when: false
-
-# Шаг 4: Join workers
 - name: Join worker nodes
   hosts: workers
   become: true
@@ -205,12 +166,6 @@
       register: join_result
       failed_when: false
 
-    - name: Show join output
-      debug:
-        msg: "{{ join_result.stdout_lines | default(['No join execution logs']) | list }}"
-      when: join_result is defined and join_result.changed
-
-# Шаг 5: Verify cluster
 - name: Verify cluster status
   hosts: control
   become: true
@@ -227,13 +182,3 @@
     - name: Show nodes
       debug:
         var: nodes_output.stdout_lines
-
-    - name: Get all pods
-      shell: kubectl get pods -A -o wide 2>/dev/null
-      register: pods_output
-      changed_when: false
-      failed_when: false
-
-    - name: Show all pods
-      debug:
-        var: pods_output.stdout_lines

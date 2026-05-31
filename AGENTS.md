@@ -44,8 +44,11 @@ vagrant status       # Check status
 
 ```bash
 ansible all -m ping                                  # Ping all hosts
-ansible-playbook playbook.yml                        # Run main playbook
-ansible-playbook ansible/k8s-cluster.yml             # Run K8s setup only
+ansible-playbook playbook.yml                        # Run full setup
+ansible-playbook ansible/step1-bootstrap-k8s.yml     # Bootstrap K8s only
+ansible-playbook ansible/step2-helm-addons.yml       # Helm + Ingress only
+ansible-playbook ansible/step3-monitoring.yml        # Monitoring only
+ansible-playbook ansible/step4-harbor.yml            # Harbor only
 ansible control -m shell -a "kubectl get nodes"      # Run kubectl on control
 ```
 
@@ -66,9 +69,14 @@ vagrant-playground/
 ├── inventory.ini            # Ansible inventory
 ├── ansible.cfg              # Ansible config
 ├── ansible/
-│   ├── k8s-cluster.yml      # K8s setup playbook
+│   ├── step1-bootstrap-k8s.yml  # K8s init + Cilium
+│   ├── step2-helm-addons.yml    # Helm + NGINX Ingress
+│   ├── step3-monitoring.yml     # metrics-server (Prometheus/Grafana TBD)
+│   ├── step4-harbor.yml         # Harbor registry
+│   ├── harbor-install.yml       # Harbor install tasks
+│   ├── harbor-values.yaml       # Harbor config
 │   └── roles/
-│       └── kubernetes/       # K8s node role
+│       └── kubernetes/           # K8s node role
 │           └── tasks/main.yml
 ├── ROADMAP.md               # Master plan
 └── .vagrant/               # Auto-generated SSH keys
@@ -83,10 +91,10 @@ Auto-generated at:
 
 ## Setup Steps (ROADMAP)
 
-1. ✅ Vagrant + libvirt VMs (done before this roadmap)
-2. ⬜ **Kubernetes** ← current
-3. ⬜ Helm + Ingress
-4. ⬜ Monitoring (Prometheus + Grafana)
+1. ✅ Vagrant + libvirt VMs
+2. ✅ Kubernetes (kubeadm + Cilium)
+3. ✅ Helm + Ingress
+4. ⬜ Monitoring (Prometheus + Grafana) ← next
 5. ⬜ Container Registry (Harbor)
 6. ⬜ Terraform (IaC)
 7. ⬜ CI/CD (Jenkins)

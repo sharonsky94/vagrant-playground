@@ -1,0 +1,4 @@
+---
+# Шаг 4: Harbor (container registry)
+- name: Install Harbor on worker2
+  import_playbook: harbor-install.yml
