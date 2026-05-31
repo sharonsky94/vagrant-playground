@@ -45,11 +45,10 @@
 - NGINX Ingress Controller
 - metrics-server
 
-### Шаг 3: Мониторинг — Prometheus + Grafana ⬜
-- ✅ metrics-server (done)
-- ⬜ Prometheus (через Helm)
-- ⬜ Grafana
-- ⬜ kube-state-metrics
+### Шаг 3: Мониторинг — Prometheus + Grafana ✅
+- Prometheus (через Helm)
+- Grafana
+- kube-state-metrics
 
 ### Шаг 4: Container Registry (Harbor) ⬜
 - Установка Harbor на worker2
@@ -97,7 +96,7 @@
 - Kubernetes: kubeadm + Cilium CNI ✅
 - Helm + NGINX Ingress ✅
 - metrics-server ✅
-- Prometheus/Grafana: не установлены
+- Prometheus/Grafana: установлены ✅
 - Harbor: playbook написан, не тестирован
 - Остальное: не установлено
 
