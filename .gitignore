@@ -1,0 +1,13 @@
+# Cache (downloaded binaries, installers)
+cache/
+
+# Vagrant machine data
+.vagrant/
+
+# Temp files
+*.tmp
+*.bak
+ssh_config_temp
+
+# Crush AI assistant
+.crush/

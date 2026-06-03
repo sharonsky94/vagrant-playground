@@ -8,6 +8,8 @@
     harbor_version: "2.11.0"
     harbor_url: "https://github.com/goharbor/harbor/releases/download/v2.11.0/harbor-offline-installer-v2.11.0.tgz"
     harbor_installer_dir: "/tmp/harbor"
+    cache_dir: "/opt/cache"
+    harbor_cache_file: "/opt/cache/harbor-offline-installer-v2.11.0.tgz"
 
   tasks:
     - name: Check if Harbor is already running
@@ -46,21 +48,42 @@
             state: started
             enabled: yes
 
+        - name: Create cache directory
+          file:
+            path: "{{ cache_dir }}"
+            state: directory
+            mode: '0755'
+
         - name: Create harbor installer dir
           file:
             path: "{{ harbor_installer_dir }}"
             state: directory
             mode: '0755'
 
-        - name: Download Harbor offline installer (with retries)
+        - name: Check if Harbor installer is in cache
+          stat:
+            path: "{{ harbor_cache_file }}"
+            checksum_algorithm: sha256
+          register: harbor_cached
+
+        - name: Download Harbor offline installer to cache
           get_url:
             url: "{{ harbor_url }}"
-            dest: "{{ harbor_installer_dir }}/harbor.tgz"
+            dest: "{{ harbor_cache_file }}"
             mode: '0644'
+            timeout: 300
           register: download_res
           retries: 6
           delay: 15
           until: download_res is succeeded
+          when: not harbor_cached.stat.exists
+
+        - name: Copy Harbor installer from cache to install dir
+          copy:
+            src: "{{ harbor_cache_file }}"
+            dest: "{{ harbor_installer_dir }}/harbor.tgz"
+            remote_src: yes
+            mode: '0644'
 
         - name: Extract Harbor installer
           unarchive:
@@ -79,6 +102,14 @@
             path: /data
             state: directory
             mode: '0755'
+
+        - name: Clean up stale Harbor config from previous runs
+          file:
+            path: "{{ item }}"
+            state: absent
+          loop:
+            - /config
+            - "{{ harbor_installer_dir }}/harbor/common/config"
 
         - name: Run Harbor prepare
           shell: |
