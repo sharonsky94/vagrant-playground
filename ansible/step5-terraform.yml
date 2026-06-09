@@ -1,0 +1,74 @@
+---
+# Шаг 5: Terraform на control plane
+- name: Install Terraform and configure K8s provider
+  hosts: control
+  become: true
+  gather_facts: false
+
+  vars:
+    terraform_version: "1.9.8"
+
+  tasks:
+    - name: Check if Terraform is installed
+      shell: command -v terraform
+      register: tf_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install Terraform
+      when: tf_check.rc != 0
+      block:
+        - name: Download Terraform
+          get_url:
+            url: "https://releases.hashicorp.com/terraform/{{ terraform_version }}/terraform_{{ terraform_version }}_linux_amd64.zip"
+            dest: /tmp/terraform.zip
+            mode: '0644'
+          register: tf_download
+          retries: 3
+          delay: 10
+          until: tf_download is succeeded
+
+        - name: Install Terraform binary
+          shell: |
+            unzip -o /tmp/terraform.zip -d /usr/local/bin/
+            rm -f /tmp/terraform.zip
+          args:
+            creates: /usr/local/bin/terraform
+
+    - name: Verify Terraform installation
+      shell: terraform version
+      register: tf_version
+      changed_when: false
+
+    - name: Print Terraform version
+      debug:
+        msg: "{{ tf_version.stdout_lines | first }}"
+
+    - name: Create Terraform project directory
+      file:
+        path: /opt/terraform
+        state: directory
+        mode: '0755'
+
+    - name: Copy Terraform K8s config
+      copy:
+        src: "{{ playbook_dir }}/../terraform/"
+        dest: /opt/terraform/
+        remote_src: no
+      register: tf_config
+
+    - name: Terraform init
+      shell: |
+        cd /opt/terraform
+        terraform init
+      register: tf_init
+      changed_when: "'Terraform has been successfully initialized' in tf_init.stdout"
+      when: tf_config is changed
+
+    - name: Terraform plan
+      shell: |
+        cd /opt/terraform
+        terraform plan -out=tfplan
+      register: tf_plan
+      changed_when: false
+      when: tf_config is changed

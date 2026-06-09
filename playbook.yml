@@ -23,3 +23,6 @@
 
 - name: Step 4 — Container Registry (Harbor)
   import_playbook: ansible/step4-harbor.yml
+
+- name: Step 5 — Terraform
+  import_playbook: ansible/step5-terraform.yml

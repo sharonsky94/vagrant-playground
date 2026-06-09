@@ -1,0 +1,78 @@
+[33mcommit 387b1f6e2bc4bb4b4bd27f36a9a8943fb58dc602[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdev[m[33m)[m
+Author: artem <sharonsky94@gmail.com>
+Date:   Sun May 31 20:06:09 2026 +0300
+
+    Mark Harbor as complete in docs
+    
+    💘 Generated with Crush
+    
+    Assisted-by: Crush:xiaomi/mimo-v2.5-pro
+
+[33mcommit 4696bfd69520f262f7d09dedee3943d617b6965f[m
+Author: artem <sharonsky94@gmail.com>
+Date:   Sun May 31 20:05:13 2026 +0300
+
+    Fix Harbor playbook: complete config and idempotent install
+    
+    Rewrite harbor-values.yaml with all required fields (database,
+    jobservice, notification, log, trivy) matching harbor.yml.tmpl.
+    Refactor harbor-install.yml with idempotency check, separate
+    prepare and docker-compose up steps, proper error handling.
+    
+    💘 Generated with Crush
+    
+    Assisted-by: Crush:xiaomi/mimo-v2.5-pro
+
+[33mcommit f61c8fb013cb4ea62402068770243ef34cb65a91[m
+Author: artem <sharonsky94@gmail.com>
+Date:   Sun May 31 18:53:27 2026 +0300
+
+    Update docs after monitoring setup
+    
+    Update AGENTS.md and ROADMAP.md to reflect successful
+    installation of Prometheus and Grafana for monitoring.
+    
+    💘 Generated with Crush
+    
+    Assisted-by: Crush:xiaomi/mimo-v2.5-pro
+
+[33mcommit a3af6c432457518fc2629e5ce5fd3b908674992a[m
+Author: artem <sharonsky94@gmail.com>
+Date:   Sun May 31 18:28:07 2026 +0300
+
+    Add Prometheus + Grafana to monitoring step
+    
+    kube-prometheus-stack via Helm: Prometheus on :30090, Grafana on
+    :30080 (admin/admin), kube-state-metrics bundled. PVC storage
+    for Prometheus (5Gi) and Alertmanager (2Gi).
+    
+    💘 Generated with Crush
+    
+    Assisted-by: Crush:xiaomi/mimo-v2.5-pro
+
+[33mcommit 7d4ae3e6da3a06320f6cc0ba3439341b93c49a12[m
+Author: artem <sharonsky94@gmail.com>
+Date:   Sun May 31 18:23:30 2026 +0300
+
+    Refactor playbook into modular steps, fix Harbor config
+    
+    Break monolithic k8s-cluster.yml into step1-4 playbooks for
+    incremental setup. Fix harbor_admin_password key name and add
+    data_volume to harbor-values. Update AGENTS.md and ROADMAP.md
+    to reflect current state (K8s + Helm + Ingress done).
+    
+    💘 Generated with Crush
+    
+    Assisted-by: Crush:xiaomi/mimo-v2.5-pro
+
+[33mcommit 201d2a1b6f8606d6eacc8db1bc470c523ddd1fc8[m
+Author: artem <sharonsky94@gmail.com>
+Date:   Fri May 22 03:35:01 2026 +0300
+
+    Install Harbor playbook scaffolding
+
+[33mcommit 1ca0f8b6f2b70e45f59ee10dc5c70e75b1959027[m[33m ([m[1;32mmaster[m[33m)[m
+Author: artem <sharonsky94@gmail.com>
+Date:   Fri May 22 03:14:33 2026 +0300
+
+    initial commit
